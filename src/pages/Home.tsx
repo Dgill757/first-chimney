@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useMotionTemplate, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react';
 import { ArrowRight, ArrowUpRight, BadgeCheck, Camera, ClipboardList, Hammer, MessageSquareText, Phone, ShieldCheck, Sparkles, Star } from 'lucide-react';
+import { DryerVentFeature } from '@/components/DryerVent';
 import { HolidayFeature } from '@/components/Holiday';
 import LeadForm from '@/components/LeadForm';
 import { CallLink, EASE, Faq, FireButton, Reveal, SectionHeading, SERVICE_ICONS } from '@/components/ui';
@@ -495,7 +496,7 @@ const SYMPTOMS = [
   { label: 'Animals or debris in the flue', service: 'chimney-cap', note: 'An open flue invites nesting animals and rain. A properly fitted cap stops it.' },
   { label: 'Buying or selling a home', service: 'chimney-inspection', note: 'NFPA 211 recommends a Level 2 inspection at a property sale.' },
   { label: 'Damper sticks or will not seal', service: 'fireplace-repair', note: 'Rusted or warped dampers can be repaired or replaced, including top-sealing options.' },
-  { label: 'Dryer takes forever', service: 'dryer-vent-cleaning', note: 'Lint buildup in the vent. Failure to clean is the leading cause of home dryer fires.' },
+  { label: 'Dryer takes forever', service: 'dryer-vent-cleaning', note: 'Usually lint buildup in the vent. Failure to clean is the leading factor in home dryer fires.' },
 ];
 
 function SymptomFinder() {
@@ -604,9 +605,10 @@ function Areas() {
           </div>
           <p className="lede lg:justify-self-end">Chimneys in coastal Virginia and New England fail in different ways. We know what to look for in each.</p>
         </div>
-        <ul className="mt-12 grid gap-px overflow-hidden rounded-[20px] border hairline bg-white/[0.07] sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-12 grid gap-px overflow-hidden rounded-[20px] border hairline bg-white/[0.07] sm:grid-cols-2 lg:grid-cols-6">
           {SERVICE_AREAS.map((s) => (
-            <li key={s.slug}>
+            // Five states: three across then two, so no empty cell is left.
+            <li key={s.slug} className="sm:last:col-span-2 lg:col-span-2 lg:[&:nth-child(n+4)]:col-span-3">
               <Link to={`/service-areas/${s.slug}`} className="group flex h-full flex-col justify-between gap-10 bg-ink-2 p-7 transition-colors hover:bg-ink-3">
                 <span className="font-display text-sm text-dim" style={{ fontStretch: '110%' }}>
                   {s.code}
@@ -688,6 +690,7 @@ export default function Home() {
       <FactsMarquee />
       <ServicesBento />
       {promoIsLive() && <HolidayFeature />}
+      <DryerVentFeature />
       <DesignerTeaser />
       <WhyUs />
       <WorkAndReviews />

@@ -13,12 +13,13 @@ import { GENERAL_FAQS } from '../data/content';
 import { SERVICE_AREAS, publishedCities } from '../data/serviceAreas';
 import { SERVICES } from '../data/services';
 import { SOURCES } from '../data/sources';
+import { DRYER_VENT_ID, dryerVentFacts } from '../data/dryerVent';
 import { HOLIDAY_PROMO, promoIsLive } from './promo';
 import { CREDENTIALS, SITE, STATE_LIST_TEXT, STATES } from './site';
 import { EXPERIENCE, JOB_PHOTOS, TEAM } from '../data/team';
 import { NEWS, NEWS_STATS } from '../data/news';
 import { PARTNER_INDUSTRIES, PARTNER_PROGRAM } from '../data/partners';
-import { CAREER_FAQS, CHOOSE_QUESTIONS, HEALTH_CHECK, POSITIONS, REAL_ESTATE_FAQS, RED_FLAGS } from '../data/growth';
+import { CAREER_FAQS, CHOOSE_QUESTIONS, HEALTH_CHECK, POSITIONS, REAL_ESTATE_FAQS, RED_FLAGS, REFERRAL } from '../data/growth';
 
 export type Crumb = { name: string; path: string };
 
@@ -57,7 +58,7 @@ export function businessJsonLd() {
     founder: { '@type': 'Person', name: SITE.owner, jobTitle: 'Owner', image: abs(TEAM.portrait.src) },
     employee: { '@type': 'Person', name: SITE.owner, jobTitle: 'Owner', image: abs(TEAM.portrait.src) },
     areaServed: STATES.map((s) => ({ '@type': 'State', name: s.name })),
-    knowsAbout: ['Chimney inspection', 'Chimney cleaning', 'Chimney repair', 'Masonry repair', 'Fireplace repair', 'Chimney leak repair'],
+    knowsAbout: ['Chimney inspection', 'Chimney cleaning', 'Chimney repair', 'Masonry repair', 'Fireplace repair', 'Chimney leak repair', 'Dryer vent cleaning'],
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
       name: 'Chimney and fireplace services',
@@ -171,19 +172,29 @@ export function buildRoutes(extra: RouteMeta[] = []): RouteMeta[] {
 
   for (const s of SERVICES) {
     const path = `/services/${s.id}`;
+    const dryer = s.id === DRYER_VENT_ID;
+    const dryerLinks = dryer
+      ? [
+          { label: 'Guide: signs of a clogged dryer vent', path: '/blog/signs-of-a-clogged-dryer-vent' },
+          { label: 'Property manager partner program', path: '/partners/property-managers' },
+          { label: 'Refer a friend: give $25, get $25', path: '/refer-a-friend' },
+          ...stateLinks,
+        ]
+      : [];
     add({
       path,
       title: s.metaTitle,
       description: s.metaDescription,
-      image: s.image,
-      h1: s.title,
-      summary: [s.answer, s.intro, `Signs you need it: ${s.signs.join('; ')}.`, `What is included: ${s.included.join('; ')}.`],
-      links: [...s.related.map((id) => serviceLinks.find((l) => l.path === `/services/${id}`)!).filter(Boolean), { label: 'Request service', path: '/contact' }],
+      image: s.ogImage ?? s.image,
+      h1: dryer ? `Dryer vent cleaning in ${STATE_LIST_TEXT}` : s.title,
+      summary: [s.answer, s.intro, `Signs you need it: ${s.signs.join('; ')}.`, `What is included: ${s.included.join('; ')}.`, ...(dryer ? dryerVentFacts() : []), ...s.faqs.map((f) => `${f.q} ${f.a}`)],
+      links: [...s.related.map((id) => serviceLinks.find((l) => l.path === `/services/${id}`)!).filter(Boolean), ...dryerLinks, { label: 'Request service', path: '/contact' }],
       crumbs: [HOME, { name: 'Services', path: '/services' }, { name: s.title, path }],
       jsonLd: [
         {
           '@context': 'https://schema.org',
           '@type': 'Service',
+          '@id': `${abs(path)}#service`,
           name: s.title,
           serviceType: s.title,
           description: s.answer,
@@ -191,10 +202,16 @@ export function buildRoutes(extra: RouteMeta[] = []): RouteMeta[] {
           image: abs(s.image),
           provider: { '@id': ORG_ID },
           areaServed: STATES.map((st) => ({ '@type': 'State', name: st.name })),
+          ...(dryer
+            ? {
+                alternateName: ['Dryer duct cleaning', 'Dryer exhaust vent cleaning', 'Apartment dryer vent cleaning'],
+                audience: ['Homeowners', 'Property managers', 'Condo and homeowner associations'].map((a) => ({ '@type': 'Audience', audienceType: a })),
+              }
+            : {}),
         },
         faqLd(s.faqs),
       ],
-      priority: 0.85,
+      priority: dryer ? 0.9 : 0.85,
     });
   }
 
@@ -484,7 +501,11 @@ export function buildRoutes(extra: RouteMeta[] = []): RouteMeta[] {
     description: `Give $25, get $25. Refer a friend to ${SITE.name}: they get $25 off their first chimney service and you get $25 off your next one.`,
     image: TEAM.headshot.src,
     h1: 'Refer a friend',
-    summary: [`Send a referral and ${SITE.owner} will reach out personally and mention who sent them.`],
+    summary: [
+      `Give $25, get $25: your friend gets ${REFERRAL.friendOffer} and you get ${REFERRAL.referrerOffer}.`,
+      REFERRAL.terms,
+      `Send a referral and ${SITE.owner} will reach out personally and mention who sent them.`,
+    ],
     links: [{ label: 'Contact', path: '/contact' }],
     crumbs: [HOME, { name: 'Refer a Friend', path: '/refer-a-friend' }],
     priority: 0.3,

@@ -15,6 +15,10 @@ export const GENERAL_FAQS: { q: string; a: string }[] = [
     a: `${HOLIDAY_PROMO.title}. We clean the flue, smoke chamber and firebox, inspect the chimney and fireplace, and walk you through what we found. If anything needs repair, you get a quote first and nothing is done without your approval.`,
   },
   {
+    q: 'Do you do dryer vent cleaning?',
+    a: `Yes. We clean dryer vents for houses, townhomes, condos and apartment complexes in ${STATE_LIST_TEXT}. The full run is cleared from the back of the dryer to the outside hood, and you get a price before any work starts.`,
+  },
+  {
     q: 'What areas do you serve?',
     a: `First Chimney Contracting serves homeowners in ${STATE_LIST_TEXT}. Call or text ${SITE.phoneDisplay} with your address and we will confirm we can reach you before booking.`,
   },

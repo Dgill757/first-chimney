@@ -26,7 +26,7 @@ export type Article = {
   body: Block[];
   sources: SourceId[];
   relatedServices: string[];
-  cta: 'holiday' | 'inspection' | 'repair';
+  cta: 'holiday' | 'inspection' | 'repair' | 'dryer';
 };
 
 export const ARTICLES: Article[] = [
@@ -277,6 +277,59 @@ export const ARTICLES: Article[] = [
     relatedServices: ['chimney-sweeping', 'chimney-inspection', 'fireplace-repair'],
     cta: 'holiday',
   },
+  {
+    slug: 'signs-of-a-clogged-dryer-vent',
+    title: 'Dryer Taking Too Long to Dry? Signs of a Clogged Dryer Vent',
+    description:
+      'Long drying times, a hot laundry room or a burning smell usually point to a blocked vent. Here is what to check and when to call.',
+    category: 'Safety',
+    datePublished: '2026-12-02',
+    dateModified: '2026-12-02',
+    readMinutes: 4,
+    image: IMAGES.laundryHome,
+    imageAlt: 'Bright home laundry room with a front-loading machine and storage shelves',
+    takeaways: [
+      'Failure to clean was the leading factor in home clothes dryer fires from 2018 to 2020, at 31%.',
+      'Clothes needing a second cycle is one of the clearest signs of restricted airflow.',
+      'Clean the lint filter before and after each load, and never run the dryer without it.',
+      'The outside vent flap should open while the dryer is running.',
+    ],
+    body: [
+      { type: 'p', text: 'A dryer works by pushing hot, wet air out of the house. When the vent fills with lint, that air has nowhere to go. Clothes stay damp, the dryer runs longer and heat builds up where it should not.' },
+      { type: 'h2', text: 'Signs the vent is clogged' },
+      { type: 'list', items: [
+        'Loads take two cycles or more to dry',
+        'The dryer, the clothes or the laundry room feel unusually hot',
+        'You smell something burning while it runs',
+        'The flap on the outside hood barely moves',
+        'You see lint or nesting material around the outside hood',
+      ] },
+      { type: 'h2', text: 'What you can safely check yourself' },
+      { type: 'p', text: 'The U.S. Fire Administration gives homeowners a short list of habits that help:' },
+      { type: 'list', items: [
+        'Clean the lint filter before and after each load',
+        'Never use the dryer without a lint filter',
+        'Clean behind the dryer, where lint builds up',
+        'Check that the venting behind the dryer is not damaged, crushed or restricted',
+        'Make sure the outdoor vent covering opens while the dryer runs',
+      ] },
+      { type: 'callout', title: 'Stop using the dryer', text: 'If you smell burning or the dryer is too hot to touch, stop it, and do not run it again until it and the vent have been checked.' },
+      { type: 'h2', text: 'When to have it cleaned' },
+      { type: 'p', text: 'Plan on a cleaning at least once a year, and sooner if you see any of the signs above. Long runs, several turns, roof exits, big households and pets all fill a vent faster.' },
+      { type: 'h2', text: 'Renting, or managing a building' },
+      { type: 'p', text: 'Tenants should report long drying times or burning smells to the landlord right away. Property managers can put every unit on one cleaning schedule and keep a record for each.' },
+    ],
+    sources: ['usfaAppliance', 'usfaDryerFlyer'],
+    relatedServices: ['dryer-vent-cleaning'],
+    cta: 'dryer',
+  },
 ];
+
+/** Where the mid-article call to action goes: before the first heading past halfway, so it never splits a section. */
+export function ctaIndex(body: Block[]): number {
+  const half = Math.floor(body.length / 2);
+  const heading = body.findIndex((b, i) => i >= half && b.type === 'h2');
+  return heading === -1 ? half : heading;
+}
 
 export const articleBySlug = (slug: string) => ARTICLES.find((a) => a.slug === slug);

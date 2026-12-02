@@ -14,7 +14,9 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { ARTICLES } from '../src/data/blog';
 import { SERVICE_AREAS } from '../src/data/serviceAreas';
-import { SERVICES } from '../src/data/services';
+import { DRYER_VENT_ID, dryerVentFacts, FIRE_FACT, MARKET_PRICES, MULTI_UNIT } from '../src/data/dryerVent';
+import { SERVICES, serviceById } from '../src/data/services';
+import { SOURCES } from '../src/data/sources';
 import { EXPERIENCE } from '../src/data/team';
 import { HOLIDAY_PROMO, promoIsLive } from '../src/lib/promo';
 import { buildRoutes, fullTitle, NOT_FOUND_META, type RouteMeta } from '../src/lib/routes';
@@ -111,6 +113,7 @@ write(
 
 /* ---------------- llms.txt ---------------- */
 const live = promoIsLive();
+const dryerSources = [...new Set([FIRE_FACT.source, ...MARKET_PRICES.rows.map((r) => r.source)])];
 const llms = [
   `# ${SITE.name}`,
   '',
@@ -125,6 +128,14 @@ const llms = [
   '',
   '## Services',
   ...SERVICES.map((s) => `- [${s.title}](${SITE.domain}/services/${s.id}): ${s.short}`),
+  '',
+  '## Dryer vent cleaning',
+  `- [Dryer vent cleaning](${SITE.domain}/services/${DRYER_VENT_ID}): ${serviceById(DRYER_VENT_ID)!.answer}`,
+  `- [Apartment complexes and condos](${SITE.domain}/services/${DRYER_VENT_ID}#multi-unit): ${MULTI_UNIT.lede}`,
+  `- [Signs of a clogged dryer vent](${SITE.domain}/blog/signs-of-a-clogged-dryer-vent): why a dryer takes too long and what to check.`,
+  '- How often: at least once a year for most households.',
+  ...dryerVentFacts().map((f) => `- ${f}`),
+  ...dryerSources.map((id) => `- Source: ${SOURCES[id].publisher}, ${SOURCES[id].label}: ${SOURCES[id].url}`),
   '',
   '## Service areas',
   ...SERVICE_AREAS.map((s) => `- [${s.name}](${SITE.domain}/service-areas/${s.slug}): ${s.climate.split('.')[0]}.`),
@@ -141,6 +152,7 @@ const llms = [
   '',
   '## Company',
   `- [About](${SITE.domain}/about)`,
+  `- [Refer a friend](${SITE.domain}/refer-a-friend): give $25, get $25.`,
   `- [Reviews](${SITE.domain}/reviews)`,
   `- [Careers](${SITE.domain}/careers)`,
   `- [Partner program](${SITE.domain}/partners): realtors, home inspectors, contractors, property managers and insurance professionals.`,

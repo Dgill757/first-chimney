@@ -1,11 +1,14 @@
 /**
  * Service content. Slugs are unchanged from the original site so existing links keep working.
  * Only services that were already on Andrew's site are listed. Do not add services he has not confirmed.
+ * Andrew asked for dryer vent cleaning to be offered, including apartment complexes (2026-12-02).
  *
  * `answer` is a 40-70 word direct answer written to be quoted by search and AI assistants.
  * Technical statements follow NFPA 211 and U.S. Fire Administration guidance; see src/data/sources.ts.
  */
-import { IMAGES } from '../lib/site';
+import { IMAGES, STATE_LIST_TEXT } from '../lib/site';
+import { costAnswer, DRYER_VENT_ID } from './dryerVent';
+import { REFERRAL } from './growth';
 import { TEAM } from './team';
 
 export type IconName = 'camera' | 'brush' | 'brick' | 'droplet' | 'cap' | 'crown' | 'flame' | 'wind' | 'liner';
@@ -17,6 +20,8 @@ export type Service = {
   icon: IconName;
   image: string;
   imageAlt: string;
+  /** Social share image, when the page has its own. Falls back to `image`. */
+  ogImage?: string;
   headline: string;
   answer: string;
   intro: string;
@@ -406,45 +411,75 @@ export const SERVICES: Service[] = [
       'Fireplace repair for smoke problems, damaged firebrick and broken dampers. Serving Virginia, New Jersey, Connecticut, Massachusetts and Rhode Island.',
   },
   {
-    id: 'dryer-vent-cleaning',
+    id: DRYER_VENT_ID,
     title: 'Dryer Vent Cleaning',
-    short: 'Clear lint from the full vent run to cut fire risk and drying time.',
+    short: 'The full vent run cleared for homes, condos and apartment complexes. Less fire risk, faster drying.',
     icon: 'wind',
-    image: IMAGES.dropCloths,
-    imageAlt: 'Service equipment and drop cloths set up inside a home',
+    image: IMAGES.laundryHome,
+    imageAlt: 'Bright home laundry room with a front-loading machine and storage shelves',
+    ogImage: '/og/og-dryer-vent.jpg',
     headline: 'Lint in the vent is fuel waiting for heat.',
     answer:
-      'Dryer vent cleaning removes lint and blockages from the duct that runs from your dryer to the outside. The U.S. Fire Administration reports that failure to clean is the leading cause of home clothes dryer fires. Signs you need it: clothes taking more than one cycle to dry, a hot laundry room, or a burning smell.',
+      'Dryer vent cleaning clears lint and blockages from the duct that carries heat and moisture from your dryer to the outside. Plan on it at least once a year, and sooner if clothes need more than one cycle. The U.S. Fire Administration found failure to clean was the leading factor in home dryer fires.',
     intro:
-      'The lint trap catches most lint, not all of it. The rest builds up inside the vent, where heat and airflow problems make it a fire risk and make every load take longer. We clear the full run, from the back of the dryer to the outside hood.',
+      'The lint trap catches some of it. The rest builds up inside the vent, where it traps heat, slows drying and adds fire risk. We clean the full run, from the back of the dryer to the outside hood, in houses, townhomes, condos and apartment buildings.',
     signs: [
       'Clothes taking two cycles or longer to dry',
       'Dryer or laundry room getting unusually hot',
       'A burning smell while the dryer runs',
-      'Lint around the outside vent hood',
+      'The outside vent flap barely opens while the dryer is running',
+      'Lint, birds or nesting material at the outside vent hood',
       'It has been over a year since the vent was cleaned',
     ],
     included: [
+      'The area behind the dryer cleared of lint',
       'Full-length duct cleaning',
       'Outside vent hood cleared',
       'Airflow check after cleaning',
-      'Notes on any crushed or damaged duct',
+      'Notes on any crushed, torn or damaged duct',
+      'Any repair or replacement quoted before work starts',
     ],
     process: [
+      { title: 'Look and price', body: 'We find where the vent exits and how long the run is, and give you the price first.' },
       { title: 'Disconnect', body: 'The dryer is pulled out and the duct disconnected carefully.' },
-      { title: 'Clear the run', body: 'Lint is removed from the full length to the outside.' },
+      { title: 'Clear the run', body: 'Lint is removed from the full length, through to the outside hood.' },
       { title: 'Reconnect and test', body: 'Everything goes back together and airflow is checked.' },
     ],
     faqs: [
+      { q: 'How much does dryer vent cleaning cost?', a: costAnswer() },
       {
         q: 'How often should a dryer vent be cleaned?',
-        a: 'At least once a year for most households, more often for large families or long vent runs.',
+        a: 'At least once a year for most households. Clean it more often with a large family, pets, a long run with several turns, or a vent that exits through the roof.',
+      },
+      {
+        q: 'Can a clogged dryer vent start a fire?',
+        a: 'Yes. The U.S. Fire Administration reports that failure to clean was the leading factor, at 31%, in the ignition of home clothes dryer fires from 2018 to 2020.',
+      },
+      {
+        q: 'I clean the lint trap every load. Is that enough?',
+        a: 'No. Cleaning the filter before and after each load is important, but fine lint gets past it and settles behind the dryer, in the duct and at the outside hood.',
+      },
+      {
+        q: 'Do you clean dryer vents for apartment complexes and condos?',
+        a: 'Yes. Send the property name, the number of units and where the dryers vent. Andrew will propose a schedule and a price before any work starts. Managed properties get the 10% partner rate.',
+      },
+      {
+        q: 'Where do you clean dryer vents?',
+        a: `We clean dryer vents for homes and multi-unit properties in ${STATE_LIST_TEXT}, including Hampton Roads and Northern Virginia. Send your address and we will confirm we can reach you before booking.`,
+      },
+      {
+        q: 'Can you clean my dryer vent on the same visit as my chimney?',
+        a: 'Ask when you book. We can plan the chimney work and the dryer vent together so you only arrange access once.',
+      },
+      {
+        q: 'Is there a referral discount?',
+        a: `Yes. Give $25, get $25: your friend gets ${REFERRAL.friendOffer} and you get ${REFERRAL.referrerOffer}. ${REFERRAL.terms}`,
       },
     ],
     related: ['chimney-sweeping', 'chimney-inspection'],
-    metaTitle: 'Dryer Vent Cleaning',
+    metaTitle: 'Dryer Vent Cleaning in VA, NJ, CT, MA & RI',
     metaDescription:
-      'Dryer vent cleaning that clears the full duct to reduce fire risk and shorten drying times. Serving VA, NJ, CT, MA and RI.',
+      'Dryer vent cleaning for homes, condos and apartment complexes in VA, NJ, CT, MA and RI. Signs of a clogged vent, typical costs and easy quote requests.',
   },
 ];
 

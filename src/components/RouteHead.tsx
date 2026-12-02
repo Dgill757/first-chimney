@@ -63,14 +63,27 @@ export default function RouteHead() {
   }, [pathname]);
 
   useEffect(() => {
-    if (hash) {
-      const el = document.getElementById(hash.slice(1));
-      if (el) {
-        el.scrollIntoView();
-        return;
-      }
+    const id = hash.slice(1);
+    const target = id ? document.getElementById(id) : null;
+    if (target) {
+      target.scrollIntoView();
+      return;
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    if (!id) return;
+    // Pages load lazily, so on a direct visit to /page#section the section is not in the DOM yet.
+    const observer = new MutationObserver(() => {
+      const late = document.getElementById(id);
+      if (!late) return;
+      observer.disconnect();
+      late.scrollIntoView();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    const giveUp = window.setTimeout(() => observer.disconnect(), 5000);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(giveUp);
+    };
   }, [pathname, hash]);
 
   return null;

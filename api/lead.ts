@@ -321,6 +321,7 @@ export function buildTags(lead: Lead): string[] {
     if (position) tags.add(`Applied: ${position}`);
   }
   if (lead.formId === 'referral') tags.add('Referral');
+  if (detail(lead, 'Multi-unit') === 'Yes') tags.add('Multi-Unit');
   if (lead.formId === 'reminder') tags.add('Annual Reminder');
   if (lead.service) tags.add(`Service: ${lead.service}`);
   if (lead.state) tags.add(`State: ${lead.state}`);

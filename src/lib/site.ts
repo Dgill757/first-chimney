@@ -79,6 +79,7 @@ export const IMAGES = {
   heroPoster: '/media/hero-fire-poster.jpg',
   stoveVideo: '/media/stove-fire.mp4',
   stovePoster: '/media/stove-fire-poster.jpg',
+  laundryHome: `${P}laundry-room-home.webp`,
   brickArch: `${P}fireplace-brick-arch.webp`,
   logsGlow: `${P}fireplace-logs-glow.webp`,
   brickWide: `${P}fireplace-brick-wide.webp`,

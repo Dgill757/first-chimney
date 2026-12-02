@@ -73,6 +73,9 @@ export function promoIsLive(now: Date = new Date()): boolean {
 
 /** Pages where a popup would interrupt a form or a decision already in progress. */
 export const POPUP_EXCLUDED_PATHS = [
+  // Dryer vent visitors (often property managers) should not get a chimney coupon over the quote form.
+  '/services/dryer-vent-cleaning',
+  '/blog/signs-of-a-clogged-dryer-vent',
   '/holiday-chimney-special',
   '/build-your-fireplace',
   '/fireplace-shop/quote',

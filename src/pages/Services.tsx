@@ -1,8 +1,10 @@
 import { Link, useParams } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Check, CircleAlert } from 'lucide-react';
+import { DryerVentSections } from '@/components/DryerVent';
 import LeadForm from '@/components/LeadForm';
 import { Breadcrumbs, CallLink, Faq, FireButton, PageIntro, Reveal, SERVICE_ICONS } from '@/components/ui';
 import { ARTICLES } from '@/data/blog';
+import { DRYER_VENT_ID } from '@/data/dryerVent';
 import { SERVICES, serviceById } from '@/data/services';
 import { HOLIDAY_PROMO, promoIsLive } from '@/lib/promo';
 import { routeFor } from '@/lib/routes';
@@ -50,6 +52,7 @@ export function ServiceDetail() {
   const Icon = SERVICE_ICONS[s.icon];
   const live = promoIsLive();
   const promoFit = live && (s.id === 'chimney-sweeping' || s.id === 'chimney-inspection');
+  const dryer = s.id === DRYER_VENT_ID;
   const articles = ARTICLES.filter((a) => a.relatedServices.includes(s.id)).slice(0, 3);
 
   return (
@@ -78,6 +81,11 @@ export function ServiceDetail() {
               </a>
             )}
             <CallLink placement={`service_${s.id}`} className="btn btn-ghost btn-lg" />
+            {dryer && (
+              <a href="#multi-unit" className="btn btn-ghost btn-lg">
+                Apartments and condos
+              </a>
+            )}
             {s.id === 'fireplace-repair' && <FireButton placement="service_fireplace" size="lg" />}
           </div>
         </div>
@@ -132,9 +140,11 @@ export function ServiceDetail() {
               </li>
             ))}
           </ol>
-          <p className="mt-6 text-sm text-dim">Inspections are performed with {CREDENTIALS.fire.fullName}.</p>
+          {!dryer && <p className="mt-6 text-sm text-dim">Inspections are performed with {CREDENTIALS.fire.fullName}.</p>}
         </div>
       </section>
+
+      {dryer && <DryerVentSections />}
 
       <section className="section border-t hairline">
         <div className="wrap grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
