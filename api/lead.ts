@@ -311,8 +311,9 @@ const FINISHED_STAGES: Record<string, string[]> = {
   Partners: ['Inactive'],
   Recruiting: ['Not a Fit'],
 };
-/** Card names that never said what the customer wanted. A real request replaces them. */
+/** Card names that never said what the customer wanted. A real request replaces them while nobody has started on it. */
 const PLACEHOLDER_NAME = /(Website Lead|Not Sure Yet)$/;
+const INTAKE_STAGES = ['New Lead', DRYER_STAGE, 'New Design Request'];
 
 /**
  * GoHighLevel allows one card per contact per board. When a returning customer already has one:
@@ -320,7 +321,8 @@ const PLACEHOLDER_NAME = /(Website Lead|Not Sure Yet)$/;
  * false = work is in progress, so leave the column alone and add the new service to the name
  */
 export function restartsCard(pipeline: string, stage: string, card: { name: string; status: string }): boolean {
-  return card.status !== 'open' || (FINISHED_STAGES[pipeline] ?? []).includes(stage) || PLACEHOLDER_NAME.test(card.name);
+  if (card.status !== 'open' || (FINISHED_STAGES[pipeline] ?? []).includes(stage)) return true;
+  return INTAKE_STAGES.includes(stage) && PLACEHOLDER_NAME.test(card.name);
 }
 
 /** Which pipeline/stage each form opens an opportunity in (by name, so snapshots keep working). */

@@ -115,6 +115,22 @@ test('a job in progress stays in its column and gains the new service in its nam
   assert.deepEqual(label?.body.customFields, [{ id: 'f_label', field_value: '- Chimney Relining + Dryer Vent Cleaning' }]);
 });
 
+test('an unnamed request is replaced while it waits in intake, never pulled back once work has started', async () => {
+  const card = (pipelineStageId: string) => ({ id: 'o_3', name: 'Pat Example - Not Sure Yet', pipelineStageId, status: 'open' });
+
+  const waiting = fakeCrm({ isNew: false, cards: [card('s_new')] });
+  await deliver(lead({ service: 'Dryer Vent Cleaning' }), 'FC-D5', ENV, waiting.fetcher);
+  assert.equal(updated(waiting.calls)[0].body.pipelineStageId, 's_dryer');
+  assert.equal(updated(waiting.calls)[0].body.name, 'Pat Example - Dryer Vent Cleaning');
+
+  const booked = fakeCrm({ isNew: false, cards: [card('s_sched')] });
+  await deliver(lead({ service: 'Dryer Vent Cleaning' }), 'FC-D6', ENV, booked.fetcher);
+  assert.equal(updated(booked.calls)[0].body.pipelineStageId, undefined);
+  assert.equal(updated(booked.calls)[0].body.name, 'Pat Example - Not Sure Yet + Dryer Vent Cleaning');
+  const cleared = booked.calls.filter((c) => c.method === 'DELETE' && c.url.endsWith('/tags')).flatMap((c) => c.body.tags);
+  assert.ok(!cleared.includes('contacted') && !cleared.includes('scheduled'), 'progress tags must survive on a booked job');
+});
+
 test('a rejected card field never costs the card', async () => {
   const { calls, fetcher } = fakeCrm({ isNew: true, rejectFields: true });
   await deliver(lead({ service: 'Leak Repair & Waterproofing' }), 'FC-D4', ENV, fetcher);
