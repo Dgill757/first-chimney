@@ -519,8 +519,9 @@ export function Reviews() {
             <div className="mt-6">
               <LeadForm
                 formId="testimonial"
-                fields={['name', 'email', 'phone', 'city', 'message']}
+                fields={['name', 'email', 'phone', 'city', 'service', 'message']}
                 required={['name', 'message']}
+                serviceLabel="Which service did we do?"
                 messageLabel="Your experience with Andrew"
                 messagePlaceholder="What did he do, how did it go, and what stood out to you?"
                 submitLabel="Share my experience"

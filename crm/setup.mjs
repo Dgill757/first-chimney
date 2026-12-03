@@ -9,7 +9,7 @@ import { ghl, LOC } from './ghl.mjs';
 const SITE = 'https://www.firstchimneycontracting.com';
 
 export const PIPELINES = [
-  { name: 'Jobs', stages: ['New Lead', 'Contacted', 'Scheduled', 'Inspected / Cleaned', 'Estimate Sent', 'Approved', 'Job Complete', 'Review Requested', 'Lost'] },
+  { name: 'Jobs', stages: ['New Lead', 'New Dryer Vent Lead', 'Contacted', 'Scheduled', 'Inspected / Cleaned', 'Estimate Sent', 'Approved', 'Job Complete', 'Review Requested', 'Lost'] },
   { name: 'Fireplace Projects', stages: ['New Design Request', 'Consult Scheduled', 'Proposal Sent', 'Approved / Ordered', 'Installed', 'Lost'] },
   { name: 'Partners', stages: ['New Partner', 'Intro Call', 'First Referral Sent', 'Active Partner', 'Inactive'] },
   { name: 'Recruiting', stages: ['Applied', 'Phone Screen', 'Working Interview', 'Offer', 'Hired', 'Not a Fit'] },
@@ -23,6 +23,8 @@ export const CONTACT_FIELDS = [
   ['Last Service Date', 'DATE'],
   ['Next Service Due', 'DATE'],
   ['Service Requested', 'TEXT'],
+  // Written by the website; the booking automation uses it to rebuild the card name.
+  ['Card Label', 'TEXT'],
   ['Preferred Timeframe', 'TEXT'],
   ['Lead Form', 'TEXT'],
   ['Website Reference', 'TEXT'],
@@ -52,7 +54,8 @@ export const CONTACT_FIELDS = [
   ['Lifetime Jobs', 'NUMERICAL'],
 ];
 export const OPP_FIELDS = [
-  ['Job Type', 'SINGLE_OPTIONS', ['Chimney Inspection', 'Chimney Cleaning', 'Holiday $199 Cleaning + Inspection', 'Chimney Relining', 'Masonry / Rebuild', 'Leak Repair', 'Chimney Cap', 'Chimney Crown', 'Fireplace Repair', 'Dryer Vent Cleaning', 'Fireplace / Insert Install', 'Other']],
+  // Filled by the website on every card. Keep in step with SERVICE_TYPES in api/lead.ts.
+  ['Service Type', 'SINGLE_OPTIONS', ['Chimney Inspection', 'Chimney Cleaning', 'Dryer Vent Cleaning', 'Holiday $199 Cleaning + Inspection', 'Chimney Relining', 'Masonry / Rebuild', 'Leak Repair', 'Chimney Cap', 'Crown Repair', 'Fireplace Repair', 'Fireplace / Insert Install', 'Not Sure Yet', 'Other']],
   ['Inspection Level', 'SINGLE_OPTIONS', ['Level 1', 'Level 2', 'Level 3']],
   ['Findings', 'LARGE_TEXT'],
   ['Quote Amount', 'MONETORY'],

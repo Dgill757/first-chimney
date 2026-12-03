@@ -197,8 +197,9 @@ export function PartnerIndustryPage() {
               <div className="mt-5">
                 <LeadForm
                   formId="partner"
-                  fields={['name', 'email', 'phone', 'message']}
+                  fields={['name', 'email', 'phone', 'service', 'message']}
                   required={['name', 'email']}
+                  serviceLabel="Which service do you need most?"
                   messageLabel="Company"
                   messagePlaceholder="Brokerage, company or property portfolio"
                   details={() => `Role: ${p.role}\nRequested: ${p.guide.title}\nInterest: partner pricing`}
@@ -278,8 +279,9 @@ function PartnerForm({ industry, icon: Icon = Briefcase }: { industry: PartnerIn
           )}
           <LeadForm
             formId="partner"
-            fields={['name', 'phone', 'email', 'city', 'state', 'message']}
+            fields={['name', 'phone', 'email', 'city', 'state', 'service', 'message']}
             required={['name', 'phone']}
+            serviceLabel="Which service do you need most?"
             messageLabel="Company and how you would like to work together"
             messagePlaceholder="Brokerage or company, areas you cover, typical volume, upcoming deadlines…"
             details={() => `Role: ${role}\nInterest: partnership call`}

@@ -22,6 +22,8 @@ type Props = {
   products?: string[];
   messageLabel?: string;
   messagePlaceholder?: string;
+  /** Wording above the service picker, for forms where "What do you need?" does not fit. */
+  serviceLabel?: string;
   successTitle?: string;
   successBody?: ReactNode;
   onSuccess?: (ref: string) => void;
@@ -53,6 +55,9 @@ function readAsBase64(file: File): Promise<string> {
   });
 }
 
+/** Requests for work must say which service, so the pipeline card is labelled. "Not sure yet" is always an answer. */
+const SERVICE_REQUIRED: ReadonlySet<FormId> = new Set<FormId>(['contact', 'service-request', 'safety-check']);
+
 const TIMEFRAMES = ['As soon as possible', 'Within the next week', 'Within 2 weeks', 'Before the holidays', 'I am flexible'];
 
 type Values = Record<FieldName, string> & { consent: boolean; smsConsent: boolean; publish: boolean; website: string };
@@ -69,6 +74,7 @@ export default function LeadForm({
   products,
   messageLabel = 'Anything we should know?',
   messagePlaceholder = 'What are you noticing? Roof access, number of fireplaces, best time to call...',
+  serviceLabel = 'What do you need?',
   successTitle = 'Request received.',
   successBody,
   onSuccess,
@@ -86,7 +92,7 @@ export default function LeadForm({
   const [resume, setResume] = useState<File | null>(null);
   const started = useRef(false);
   const has = (f: FieldName) => fields.includes(f);
-  const req = (f: FieldName) => required.includes(f);
+  const req = (f: FieldName) => required.includes(f) || (f === 'service' && SERVICE_REQUIRED.has(formId));
 
   const onStart = () => {
     if (started.current) return;
@@ -285,7 +291,10 @@ export default function LeadForm({
           <div className={`grid ${gap} sm:grid-cols-2`}>
             {has('service') && (
               <div className="field">
-                <label htmlFor={id('service')}>What do you need?{star('service')}</label>
+                <label htmlFor={id('service')}>
+                  {serviceLabel}
+                  {star('service')}
+                </label>
                 <select id={id('service')} className={cls('service')} value={v.service} onChange={set('service')} {...aria('service')}>
                   <option value="">Choose a service</option>
                   <option value={`Holiday ${HOLIDAY_PROMO.priceLabel} cleaning + inspection`}>Holiday {HOLIDAY_PROMO.priceLabel} cleaning + inspection</option>

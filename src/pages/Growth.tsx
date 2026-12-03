@@ -70,8 +70,10 @@ export function ReminderSignup({ placement, compact = false }: { placement: stri
       <div className="mt-6">
         <LeadForm
           formId="reminder"
-          fields={['name', 'email', 'phone', 'city']}
+          fields={['name', 'email', 'phone', 'city', 'service']}
           required={['name']}
+          defaultService="Chimney Inspection"
+          serviceLabel="Remind me about"
           submitLabel="Remind me every year"
           successTitle="You are on the list."
           successBody={<p>We will reach out once a year, ahead of fireplace season. Need something sooner? Call or text anytime.</p>}
@@ -355,7 +357,8 @@ export function RealEstate() {
               <LeadForm
                 key={isPartner ? 'partner' : 'client'}
                 formId={isPartner ? 'partner' : 'service-request'}
-                fields={isPartner ? ['name', 'phone', 'email', 'city', 'state', 'message'] : ['name', 'phone', 'email', 'address', 'city', 'state', 'zip', 'timeframe', 'message']}
+                fields={isPartner ? ['name', 'phone', 'email', 'city', 'state', 'service', 'message'] : ['name', 'phone', 'email', 'address', 'city', 'state', 'zip', 'service', 'timeframe', 'message']}
+                serviceLabel={isPartner ? 'Which service do your clients need most?' : 'What do you need?'}
                 required={isPartner ? ['name'] : ['name', 'phone', 'zip']}
                 defaultService={isPartner ? '' : 'Chimney Inspection'}
                 messageLabel={isPartner ? 'Company and how you would like to work together' : 'Inspection deadline or closing date'}
@@ -589,8 +592,9 @@ export function Refer() {
             <div className="mt-6">
               <LeadForm
                 formId="referral"
-                fields={['name', 'phone', 'email', 'message']}
+                fields={['name', 'phone', 'email', 'service', 'message']}
                 required={['name', 'message']}
+                serviceLabel="What does your friend need?"
                 messageLabel="Who should we contact?"
                 messagePlaceholder="Their name, phone number, town and what they need (cleaning, a leak, a rebuild...)"
                 details={() => `Referral code: ${REFERRAL.friendCode}
@@ -694,7 +698,7 @@ export function ChooseCompany() {
             <div className="mt-6">
               <LeadForm
                 formId="contact"
-                fields={['name', 'phone', 'email', 'zip', 'message']}
+                fields={['name', 'phone', 'email', 'zip', 'service', 'message']}
                 required={['name', 'phone', 'message']}
                 messageLabel="What were you told, and what was the quote?"
                 messagePlaceholder="Example: told I need a full liner for $X after a $79 cleaning..."

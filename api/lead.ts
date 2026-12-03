@@ -240,13 +240,96 @@ export function detail(lead: Pick<Lead, 'details'>, key: string): string {
   return m ? m[1].trim().slice(0, 60) : '';
 }
 
+/* ------------------------------------------------------------------ */
+/* Which service a lead is about                                        */
+/* ------------------------------------------------------------------ */
+
+/** The choices in the card's "Service Type" dropdown in GoHighLevel. Keep crm/setup.mjs in step. */
+export const SERVICE_TYPES = [
+  'Chimney Inspection',
+  'Chimney Cleaning',
+  'Dryer Vent Cleaning',
+  'Holiday $199 Cleaning + Inspection',
+  'Chimney Relining',
+  'Masonry / Rebuild',
+  'Leak Repair',
+  'Chimney Cap',
+  'Crown Repair',
+  'Fireplace Repair',
+  'Fireplace / Insert Install',
+  'Not Sure Yet',
+  'Other',
+] as const;
+export type ServiceType = (typeof SERVICE_TYPES)[number];
+
+/** Dryer vent leads get their own intake column on the Jobs board. */
+export const DRYER_STAGE = 'New Dryer Vent Lead';
+
+// First match wins, so the narrow names come before the broad ones ("clean", "inspect").
+const SERVICE_PATTERNS: [RegExp, ServiceType][] = [
+  [/holiday/i, 'Holiday $199 Cleaning + Inspection'],
+  [/dryer/i, 'Dryer Vent Cleaning'],
+  [/relin|liner/i, 'Chimney Relining'],
+  [/crown/i, 'Crown Repair'],
+  [/\bcaps?\b|chase cover/i, 'Chimney Cap'],
+  [/leak|waterproof/i, 'Leak Repair'],
+  [/masonry|rebuild/i, 'Masonry / Rebuild'],
+  [/fireplace repair/i, 'Fireplace Repair'],
+  [/fireplace (design|build|product)|insert/i, 'Fireplace / Insert Install'],
+  [/clean|sweep/i, 'Chimney Cleaning'],
+  [/inspect/i, 'Chimney Inspection'],
+  [/not sure/i, 'Not Sure Yet'],
+];
+
+/** The service a lead is about, from the picker or implied by the form. '' when the form is not about a service. */
+export function serviceType(lead: Pick<Lead, 'formId' | 'service'>): ServiceType | '' {
+  if (lead.formId === 'holiday-199' || lead.formId === 'promo-save') return 'Holiday $199 Cleaning + Inspection';
+  if (lead.formId === 'fireplace-designer' || lead.formId === 'shop-quote') return 'Fireplace / Insert Install';
+  if (lead.formId === 'job-application') return '';
+  if (lead.service) return SERVICE_PATTERNS.find(([re]) => re.test(lead.service))?.[1] ?? 'Other';
+  if (lead.formId === 'testimonial' || lead.formId === 'reminder' || lead.formId === 'partner') return '';
+  return 'Not Sure Yet';
+}
+
+/** The part of the card name after the customer's name, so the board reads at a glance. */
+export function cardLabel(lead: Pick<Lead, 'formId' | 'service' | 'details'>): string {
+  const type = serviceType(lead);
+  if (lead.formId === 'job-application') {
+    const position = detail(lead, 'Position');
+    return position ? `Job Application: ${position}` : 'Job Application';
+  }
+  let label: string = type;
+  if (lead.formId === 'partner') label = type ? `Partner: ${type}` : 'Partner';
+  if (lead.formId === 'referral') label = `Referral: ${type}`;
+  return detail(lead, 'Multi-unit') === 'Yes' ? `${label} (Multi-unit)` : label;
+}
+
+/** Columns that mean a card's last request is over, so a new request starts the card again. */
+const FINISHED_STAGES: Record<string, string[]> = {
+  Jobs: ['Job Complete', 'Review Requested', 'Lost'],
+  'Fireplace Projects': ['Installed', 'Lost'],
+  Partners: ['Inactive'],
+  Recruiting: ['Not a Fit'],
+};
+/** Card names that never said what the customer wanted. A real request replaces them. */
+const PLACEHOLDER_NAME = /(Website Lead|Not Sure Yet)$/;
+
+/**
+ * GoHighLevel allows one card per contact per board. When a returning customer already has one:
+ * true  = start it again (intake column, new name and service)
+ * false = work is in progress, so leave the column alone and add the new service to the name
+ */
+export function restartsCard(pipeline: string, stage: string, card: { name: string; status: string }): boolean {
+  return card.status !== 'open' || (FINISHED_STAGES[pipeline] ?? []).includes(stage) || PLACEHOLDER_NAME.test(card.name);
+}
+
 /** Which pipeline/stage each form opens an opportunity in (by name, so snapshots keep working). */
-export function pipelineFor(formId: FormId): { pipeline: string; stage: string } | null {
+export function pipelineFor(formId: FormId, type: string = ''): { pipeline: string; stage: string } | null {
   if (formId === 'fireplace-designer' || formId === 'shop-quote') return { pipeline: 'Fireplace Projects', stage: 'New Design Request' };
   if (formId === 'partner') return { pipeline: 'Partners', stage: 'New Partner' };
   if (formId === 'job-application') return { pipeline: 'Recruiting', stage: 'Applied' };
   if (formId === 'testimonial' || formId === 'reminder') return null;
-  return { pipeline: 'Jobs', stage: 'New Lead' };
+  return { pipeline: 'Jobs', stage: type === 'Dryer Vent Cleaning' ? DRYER_STAGE : 'New Lead' };
 }
 
 /** Values for the sub-account's custom fields, keyed by GHL field key. Empty values are skipped. */
@@ -255,7 +338,8 @@ export function customFieldValues(lead: Lead, ref: string, resumeUrl = ''): Reco
   const v: Record<string, string> = {
     'contact.lead_form': FORM_LABEL[lead.formId],
     'contact.website_reference': ref,
-    'contact.service_requested': lead.service,
+    'contact.service_requested': serviceType(lead) || lead.service,
+    'contact.card_label': ['Jobs', 'Fireplace Projects'].includes(pipelineFor(lead.formId)?.pipeline ?? '') ? `- ${cardLabel(lead)}` : '',
     'contact.preferred_timeframe': lead.timeframe,
     'contact.promo_code': lead.promo,
     'contact.first_landing_page': a.landingPage ?? '',
@@ -323,7 +407,8 @@ export function buildTags(lead: Lead): string[] {
   if (lead.formId === 'referral') tags.add('Referral');
   if (detail(lead, 'Multi-unit') === 'Yes') tags.add('Multi-Unit');
   if (lead.formId === 'reminder') tags.add('Annual Reminder');
-  if (lead.service) tags.add(`Service: ${lead.service}`);
+  const type = serviceType(lead);
+  if (type) tags.add(`Service: ${type}`);
   if (lead.state) tags.add(`State: ${lead.state}`);
   if (lead.attribution.utmSource) tags.add(`Source: ${lead.attribution.utmSource}`);
   if (lead.attribution.utmCampaign) tags.add(`Campaign: ${lead.attribution.utmCampaign}`);
@@ -425,6 +510,85 @@ export function isConfigured(env: Env): boolean {
   return Boolean(env.GHL_WEBHOOK_URL || (env.GHL_PRIVATE_TOKEN && env.GHL_LOCATION_ID));
 }
 
+type CardJob = {
+  lead: Lead;
+  ref: string;
+  contactId: string;
+  isNew: boolean;
+  pipeline: string;
+  pipelineId: string;
+  stageId: string;
+  stages: { id: string; name: string }[];
+  ids: Map<string, string>;
+  locationId: string;
+  headers: Record<string, string>;
+  doFetch: Fetch;
+};
+
+/**
+ * Creates or updates the pipeline card. The website is the only thing that creates cards for web leads,
+ * so no automation can race it or overwrite the name.
+ */
+async function placeCard(job: CardJob): Promise<void> {
+  const { lead, ref, contactId, pipelineId, stageId, headers, doFetch } = job;
+  const label = cardLabel(lead);
+  const name = `${lead.name} - ${label}`;
+  const type = serviceType(lead);
+  const fieldId = job.ids.get('opportunity.job_type') ?? job.ids.get('opportunity.service_type');
+  const fields = fieldId && type ? { customFields: [{ id: fieldId, field_value: type }] } : {};
+  const value = lead.formId === 'holiday-199' ? { monetaryValue: 199 } : {};
+
+  // A field problem must never cost the card: if GoHighLevel refuses the field, save without it.
+  const save = async (method: 'POST' | 'PUT', url: string, body: Record<string, unknown>) => {
+    try {
+      await withRetry(doFetch, url, { method, headers, body: JSON.stringify(body) });
+    } catch (err) {
+      if (!body.customFields) throw err;
+      console.error(`[lead ${ref}] service field refused, saving card without it: ${String(err).slice(0, 80)}`);
+      const rest = { ...body };
+      delete rest.customFields;
+      await withRetry(doFetch, url, { method, headers, body: JSON.stringify(rest) });
+    }
+  };
+
+  type Card = { id: string; name: string; status: string; pipelineStageId: string };
+  let card: Card | undefined;
+  if (!job.isNew) {
+    card = await withRetry(doFetch, `${GHL_BASE}/opportunities/search?location_id=${job.locationId}&contact_id=${contactId}&pipeline_id=${pipelineId}`, { headers })
+      .then((r) => r.json())
+      .then((d: { opportunities?: Card[] }) => d.opportunities?.[0])
+      .catch(() => undefined);
+  }
+
+  if (!card) {
+    await save('POST', `${GHL_BASE}/opportunities/`, { locationId: job.locationId, pipelineId, pipelineStageId: stageId, contactId, name, status: 'open', source: 'Website', ...value, ...fields });
+    return;
+  }
+
+  const url = `${GHL_BASE}/opportunities/${card.id}`;
+  const stage = job.stages.find((s) => s.id === card.pipelineStageId)?.name ?? '';
+  if (restartsCard(job.pipeline, stage, card)) {
+    await save('PUT', url, { pipelineId, pipelineStageId: stageId, name, status: 'open', ...value, ...fields });
+    // Progress tags from the last request would silence this request's reminders.
+    if (job.pipeline === 'Jobs') {
+      await withRetry(doFetch, `${GHL_BASE}/contacts/${contactId}/tags`, { method: 'DELETE', headers, body: JSON.stringify({ tags: ['contacted', 'scheduled'] }) }).catch(() => undefined);
+    }
+    return;
+  }
+
+  if (card.name.includes(label)) return;
+  const combined = `${card.name} + ${label}`;
+  await save('PUT', url, { name: combined });
+  // The booking automation rebuilds the card name from this field, so it must match.
+  const labelId = job.ids.get('contact.card_label');
+  if (labelId) {
+    const suffix = combined.includes(' - ') ? combined.slice(combined.indexOf(' - ') + 3) : label;
+    await withRetry(doFetch, `${GHL_BASE}/contacts/${contactId}`, { method: 'PUT', headers, body: JSON.stringify({ customFields: [{ id: labelId, field_value: `- ${suffix}` }] }) }).catch((e) =>
+      console.error(`[lead ${ref}] card label update failed: ${String(e).slice(0, 120)}`),
+    );
+  }
+}
+
 export async function deliver(lead: Lead, ref: string, env: Env, doFetch: Fetch = fetch): Promise<{ webhook?: boolean; api?: boolean; contactId?: string }> {
   const out: { webhook?: boolean; api?: boolean; contactId?: string } = {};
   const jobs: Promise<void>[] = [];
@@ -524,9 +688,10 @@ export async function deliver(lead: Lead, ref: string, env: Env, doFetch: Fetch 
             headers,
             body: JSON.stringify({ body: buildNote(lead, ref) + (resumeUrl ? `\nResume: ${resumeUrl}` : lead.resume ? '\nResume: upload failed, ask the applicant to email it.' : '') }),
           }).catch((e) => console.error(`[lead ${ref}] note failed: ${String(e).slice(0, 120)}`));
-          const route = pipelineFor(lead.formId);
+          const route = pipelineFor(lead.formId, serviceType(lead));
           let pipelineId = env.GHL_PIPELINE_ID && isSalesLead(lead.formId) ? env.GHL_PIPELINE_ID : '';
           let stageId = pipelineId ? (env.GHL_PIPELINE_STAGE_ID ?? '') : '';
+          let stages: { id: string; name: string }[] = [];
           if (!pipelineId && route) {
             pipelineCache ??= doFetch(`${GHL_BASE}/opportunities/pipelines?locationId=${env.GHL_LOCATION_ID}`, { headers })
               .then((r) => (r.ok ? r.json() : { pipelines: [] }))
@@ -539,23 +704,13 @@ export async function deliver(lead: Lead, ref: string, env: Env, doFetch: Fetch 
             if (p && st) {
               pipelineId = p.id;
               stageId = st.id;
+              stages = p.stages;
             }
           }
-          if (pipelineId && stageId) {
-            await withRetry(doFetch, `${GHL_BASE}/opportunities/`, {
-              method: 'POST',
-              headers,
-              body: JSON.stringify({
-                locationId: env.GHL_LOCATION_ID,
-                pipelineId,
-                pipelineStageId: stageId,
-                contactId,
-                name: `${lead.name} - ${FORM_LABEL[lead.formId]}`,
-                status: 'open',
-                source: 'Website',
-                ...(lead.formId === 'holiday-199' ? { monetaryValue: 199 } : {}),
-              }),
-            }).catch((e) => console.error(`[lead ${ref}] opportunity failed: ${String(e).slice(0, 120)}`));
+          if (route && pipelineId && stageId) {
+            await placeCard({ lead, ref, contactId, isNew: data.new === true, pipeline: route.pipeline, pipelineId, stageId, stages, ids, locationId: env.GHL_LOCATION_ID as string, headers, doFetch }).catch((e) =>
+              console.error(`[lead ${ref}] opportunity failed: ${String(e).slice(0, 120)}`),
+            );
           }
         } catch (e) {
           out.api = false;

@@ -393,7 +393,7 @@ function CallbackBand() {
           <p className="lede mt-4">Leave your number and we will call you back to talk about what you are seeing. No pressure, no sales script.</p>
         </div>
         <div className="card p-6" style={{ background: 'rgb(24 22 20 / 0.94)' }}>
-          <LeadForm formId="service-request" fields={['name', 'phone', 'zip']} required={['name', 'phone', 'zip']} submitLabel="Call me back" defaultService="Phone consultation" dense />
+          <LeadForm formId="service-request" fields={['name', 'phone', 'zip', 'service']} required={['name', 'phone', 'zip']} submitLabel="Call me back" dense />
         </div>
       </div>
     </section>
