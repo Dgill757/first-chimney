@@ -234,6 +234,20 @@ export const TRIGGER_TAGS: ReadonlySet<string> = new Set([
   'Annual Reminder',
 ]);
 
+/**
+ * The only tags the website may take off a returning contact, just before it adds this request's tags.
+ * Everything else on the contact (do not contact, annual reminder, contacted...) is left alone.
+ */
+export function tagsToClear(lead: Lead): string[] {
+  const current = buildTags(lead);
+  // Taking a trigger tag off and putting it back is what makes "tag added" automations fire again.
+  const clear = current.filter((t) => TRIGGER_TAGS.has(t));
+  // The latest answer wins, so the opposite consent tag cannot linger.
+  clear.push(lead.smsConsent ? 'SMS Consent: No' : 'SMS Consent: Yes');
+  if (lead.formId === 'safety-check') clear.push(...['Health Check: Urgent', 'Health Check: Soon', 'Health Check: Good'].filter((t) => !current.includes(t)));
+  return clear;
+}
+
 /** Reads a "Key: value" line the site writes into `details`. */
 export function detail(lead: Pick<Lead, 'details'>, key: string): string {
   const m = lead.details.match(new RegExp(`^${key}: (.+)$`, 'm'));
@@ -562,8 +576,15 @@ async function placeCard(job: CardJob): Promise<void> {
       .catch(() => undefined);
   }
 
+  // Progress tags from a returning customer's last request would silence this request's reminders.
+  const clearProgress = async () => {
+    if (job.isNew || job.pipeline !== 'Jobs') return;
+    await withRetry(doFetch, `${GHL_BASE}/contacts/${contactId}/tags`, { method: 'DELETE', headers, body: JSON.stringify({ tags: ['contacted', 'scheduled'] }) }).catch(() => undefined);
+  };
+
   if (!card) {
     await save('POST', `${GHL_BASE}/opportunities/`, { locationId: job.locationId, pipelineId, pipelineStageId: stageId, contactId, name, status: 'open', source: 'Website', ...value, ...fields });
+    await clearProgress();
     return;
   }
 
@@ -571,10 +592,7 @@ async function placeCard(job: CardJob): Promise<void> {
   const stage = job.stages.find((s) => s.id === card.pipelineStageId)?.name ?? '';
   if (restartsCard(job.pipeline, stage, card)) {
     await save('PUT', url, { pipelineId, pipelineStageId: stageId, name, status: 'open', ...value, ...fields });
-    // Progress tags from the last request would silence this request's reminders.
-    if (job.pipeline === 'Jobs') {
-      await withRetry(doFetch, `${GHL_BASE}/contacts/${contactId}/tags`, { method: 'DELETE', headers, body: JSON.stringify({ tags: ['contacted', 'scheduled'] }) }).catch(() => undefined);
-    }
+    await clearProgress();
     return;
   }
 
@@ -657,7 +675,7 @@ export async function deliver(lead: Lead, ref: string, env: Env, doFetch: Fetch 
             state: lead.state || undefined,
             postalCode: lead.zip || undefined,
             source: `Website - ${FORM_LABEL[lead.formId]}`,
-            tags: buildTags(lead),
+            // No `tags` here: GoHighLevel's upsert replaces the contact's whole tag list.
             ...(customFields.length ? { customFields } : {}),
           };
           Object.keys(contact).forEach((k) => contact[k] === undefined && delete contact[k]);
@@ -667,23 +685,15 @@ export async function deliver(lead: Lead, ref: string, env: Env, doFetch: Fetch 
           out.api = true;
           out.contactId = contactId;
           if (!contactId) return;
-          // GHL only fires "tag added" for tags the contact does not already have. A returning
-          // contact (new === false) would silently skip every automation, so remove the tags that
-          // trigger workflows and add them back.
+          // Tags start the automations. GHL only fires "tag added" for a tag the contact does not
+          // already have, so a returning contact (new === false) has the website's tags cleared first.
+          const tagUrl = `${GHL_BASE}/contacts/${contactId}/tags`;
           if (data.new === false) {
-            const current = buildTags(lead);
-            if (lead.formId === 'safety-check') {
-              const stale = ['Health Check: Urgent', 'Health Check: Soon', 'Health Check: Good'].filter((t) => !current.includes(t));
-              await withRetry(doFetch, `${GHL_BASE}/contacts/${contactId}/tags`, { method: 'DELETE', headers, body: JSON.stringify({ tags: stale }) }).catch(() => undefined);
-            }
-            const triggers = current.filter((t) => TRIGGER_TAGS.has(t));
-            if (triggers.length) {
-              await withRetry(doFetch, `${GHL_BASE}/contacts/${contactId}/tags`, { method: 'DELETE', headers, body: JSON.stringify({ tags: triggers }) }).catch(() => undefined);
-              await withRetry(doFetch, `${GHL_BASE}/contacts/${contactId}/tags`, { method: 'POST', headers, body: JSON.stringify({ tags: triggers }) }).catch((e) =>
-                console.error(`[lead ${ref}] re-tag failed: ${String(e).slice(0, 120)}`),
-              );
-            }
+            await withRetry(doFetch, tagUrl, { method: 'DELETE', headers, body: JSON.stringify({ tags: tagsToClear(lead) }) }).catch(() => undefined);
           }
+          await withRetry(doFetch, tagUrl, { method: 'POST', headers, body: JSON.stringify({ tags: buildTags(lead) }) }).catch((e) =>
+            console.error(`[lead ${ref}] tagging failed, no automation will run for this lead: ${String(e).slice(0, 120)}`),
+          );
           // The contact is already saved; a failed note or opportunity must not fail the lead.
           await withRetry(doFetch, `${GHL_BASE}/contacts/${contactId}/notes`, {
             method: 'POST',

@@ -99,17 +99,18 @@ test('deliver: API path upserts contact, adds note and opportunity', async () =>
   const calls: { url: string; body: any; auth?: string }[] = [];
   const fake = (async (url: string, init: RequestInit) => {
     calls.push({ url, body: JSON.parse(String(init.body)), auth: (init.headers as Record<string, string>).Authorization });
-    if (url.endsWith('/contacts/upsert')) return new Response(JSON.stringify({ contact: { id: 'c_123' } }), { status: 200 });
+    if (url.endsWith('/contacts/upsert')) return new Response(JSON.stringify({ new: true, contact: { id: 'c_123' } }), { status: 200 });
     return new Response('{}', { status: 200 });
   }) as typeof fetch;
   const out = await deliver(v.lead, 'FC-T1', { GHL_PRIVATE_TOKEN: 'pit-test', GHL_LOCATION_ID: 'loc_1', GHL_PIPELINE_ID: 'p1', GHL_PIPELINE_STAGE_ID: 's1' }, fake);
   assert.equal(out.api, true);
   assert.equal(out.contactId, 'c_123');
-  assert.equal(calls.length, 3);
-  assert.ok(calls[0].body.tags.includes(HOLIDAY_TAG));
+  assert.equal(calls.length, 4);
   assert.equal(calls[0].auth, 'Bearer pit-test');
-  assert.match(calls[1].url, /contacts\/c_123\/notes$/);
-  assert.equal(calls[2].body.monetaryValue, 199);
+  assert.match(calls[1].url, /contacts\/c_123\/tags$/);
+  assert.ok(calls[1].body.tags.includes(HOLIDAY_TAG));
+  assert.match(calls[2].url, /contacts\/c_123\/notes$/);
+  assert.equal(calls[3].body.monetaryValue, 199);
 });
 
 test('deliver: webhook path posts flat mappable JSON', async () => {

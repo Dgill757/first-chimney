@@ -5,7 +5,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cardLabel, customFieldValues, deliver, DRYER_STAGE, pipelineFor, SERVICE_TYPES, serviceType, validateLead, type Lead } from '../api/lead.ts';
+import { buildTags, cardLabel, customFieldValues, deliver, DRYER_STAGE, pipelineFor, SERVICE_TYPES, serviceType, TRIGGER_TAGS, validateLead, type Lead } from '../api/lead.ts';
 import { SERVICES } from '../src/data/services.ts';
 
 const base = { formId: 'service-request', name: 'Pat Example', phone: '(757) 555-0142', consent: true };
@@ -129,6 +129,47 @@ test('an unnamed request is replaced while it waits in intake, never pulled back
   assert.equal(updated(booked.calls)[0].body.name, 'Pat Example - Not Sure Yet + Dryer Vent Cleaning');
   const cleared = booked.calls.filter((c) => c.method === 'DELETE' && c.url.endsWith('/tags')).flatMap((c) => c.body.tags);
   assert.ok(!cleared.includes('contacted') && !cleared.includes('scheduled'), 'progress tags must survive on a booked job');
+});
+
+/* --- Tags: GoHighLevel's upsert REPLACES the tag list, so it must never carry tags --- */
+
+const tagCalls = (calls: Call[], method: 'POST' | 'DELETE') => calls.filter((c) => c.method === method && c.url.endsWith('/contacts/c_1/tags')).flatMap((c) => c.body.tags as string[]);
+
+test('the upsert never carries tags; they are added afterwards, for new and returning contacts', async () => {
+  for (const isNew of [true, false]) {
+    const { calls, fetcher } = fakeCrm({ isNew });
+    await deliver(lead({ service: 'Dryer Vent Cleaning' }), 'FC-T1', ENV, fetcher);
+    const upsert = calls.find((c) => c.url.endsWith('/contacts/upsert'));
+    assert.equal('tags' in upsert!.body, false, `upsert must not carry tags (isNew: ${isNew})`);
+    const added = tagCalls(calls, 'POST');
+    for (const t of buildTags(lead({ service: 'Dryer Vent Cleaning' }))) assert.ok(added.includes(t), `missing tag ${t} (isNew: ${isNew})`);
+  }
+});
+
+test('a new contact has nothing removed', async () => {
+  const { calls, fetcher } = fakeCrm({ isNew: true });
+  await deliver(lead({ service: 'Dryer Vent Cleaning' }), 'FC-T2', ENV, fetcher);
+  assert.deepEqual(tagCalls(calls, 'DELETE'), []);
+});
+
+test('a returning contact only loses tags the website owns, before they are re-added', async () => {
+  const { calls, fetcher } = fakeCrm({ isNew: false, cards: [{ id: 'o_4', name: 'Pat Example - Chimney Relining', pipelineStageId: 's_sched', status: 'open' }] });
+  await deliver(lead({ service: 'Dryer Vent Cleaning', smsConsent: false }), 'FC-T3', ENV, fetcher);
+  const removed = tagCalls(calls, 'DELETE');
+  const allowed = new Set([...TRIGGER_TAGS, 'SMS Consent: Yes']);
+  assert.deepEqual(removed.filter((t) => !allowed.has(t)), []);
+  assert.ok(removed.includes('Website Lead'), 'trigger tag removed so it fires again');
+  assert.ok(removed.includes('SMS Consent: Yes'), 'the latest consent answer wins');
+  const order = calls.filter((c) => c.url.endsWith('/contacts/c_1/tags')).map((c) => c.method);
+  assert.ok(order.indexOf('DELETE') < order.indexOf('POST'));
+});
+
+test('a returning customer who gets a first card in a pipeline starts with clean progress tags', async () => {
+  const { calls, fetcher } = fakeCrm({ isNew: false, cards: [] });
+  await deliver(lead({ service: 'Dryer Vent Cleaning' }), 'FC-T4', ENV, fetcher);
+  assert.equal(created(calls).length, 1);
+  const removed = tagCalls(calls, 'DELETE');
+  assert.ok(removed.includes('contacted') && removed.includes('scheduled'));
 });
 
 test('a rejected card field never costs the card', async () => {
